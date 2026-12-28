@@ -1,0 +1,459 @@
+/* yt-dlp GUI — soft monochrome theme inspired by modern card-based UIs */
+
+window,
+.app-bg {
+    background-color: #eef0f6;
+    color: #0c0d12;
+}
+
+headerbar.app-headerbar {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    min-height: 58px;
+}
+
+headerbar.app-headerbar windowcontrols button {
+    background-color: #ffffff;
+}
+
+.page {
+    padding: 8px 28px 32px 28px;
+}
+
+/* ---------- Cards ---------- */
+
+.card {
+    background-color: #ffffff;
+    border-radius: 26px;
+    padding: 24px;
+    box-shadow: 0 1px 2px rgba(12, 13, 18, 0.04), 0 12px 32px rgba(34, 40, 74, 0.07);
+}
+
+.card-tight {
+    padding: 20px;
+}
+
+.soft-box {
+    background-color: #f6f7fb;
+    border-radius: 18px;
+    padding: 14px;
+}
+
+.hero-card {
+    background-image: linear-gradient(135deg, #0b0d12 0%, #1b1f2a 58%, #10131a 100%);
+    border-radius: 22px;
+    padding: 22px;
+}
+
+.tip-card {
+    background-image: linear-gradient(135deg, #0d0f15 0%, #1d202b 100%);
+    border-radius: 22px;
+    padding: 18px 20px;
+}
+
+/* ---------- Typography ---------- */
+
+.section-title {
+    font-size: 22px;
+    font-weight: 800;
+    color: #0c0d12;
+}
+
+.section-subtitle {
+    font-size: 14px;
+    color: #7b8193;
+}
+
+.caption {
+    font-size: 11px;
+    font-weight: 700;
+    color: #8e94a6;
+}
+
+.hero-title {
+    font-size: 21px;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+.hero-subtitle {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.64);
+}
+
+.hero-meta {
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.tag {
+    background-color: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.header-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #0c0d12;
+}
+
+.header-sub {
+    font-size: 11px;
+    color: #7b8193;
+}
+
+.card-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #0c0d12;
+}
+
+.card-sub {
+    font-size: 12px;
+    color: #7b8193;
+}
+
+.tip-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+.tip-text {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.68);
+}
+
+.version-pill {
+    background-color: #f1f3f8;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0c0d12;
+}
+
+.version-pill-dark {
+    background-color: rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.stat-value {
+    font-size: 18px;
+    font-weight: 800;
+    color: #0c0d12;
+}
+
+.folder-box {
+    background-color: #f3f4f8;
+    color: #0c0d12;
+    border-radius: 14px;
+    padding: 5px 6px 5px 12px;
+    min-height: 38px;
+}
+
+/* ---------- Status labels ---------- */
+
+.status-muted {
+    font-size: 13px;
+    color: #7b8193;
+}
+
+.status-ok {
+    font-size: 13px;
+    font-weight: 600;
+    color: #178a50;
+}
+
+.status-error {
+    font-size: 13px;
+    font-weight: 600;
+    color: #cf3d3d;
+}
+
+.status-warning {
+    font-size: 13px;
+    font-weight: 600;
+    color: #a86400;
+}
+
+/* ---------- Inputs ---------- */
+
+entry.entry-pill {
+    background-color: #f3f4f8;
+    background-image: none;
+    border: 1px solid transparent;
+    border-radius: 16px;
+    padding: 0 16px;
+    min-height: 48px;
+    color: #0c0d12;
+    font-size: 14px;
+    box-shadow: none;
+    outline: none;
+}
+
+entry.entry-pill:focus-within,
+entry.entry-pill:focus {
+    background-color: #ffffff;
+    border-color: #0c0d12;
+    box-shadow: 0 0 0 3px rgba(12, 13, 18, 0.08);
+}
+
+entry.entry-pill placeholder {
+    color: #9aa0b1;
+}
+
+entry.entry-pill:disabled {
+    color: #9aa0b1;
+}
+
+/* ---------- Buttons ---------- */
+
+button.btn-dark {
+    background-image: none;
+    background-color: #0c0d12;
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    padding: 12px 22px;
+    min-height: 24px;
+    font-weight: 700;
+    box-shadow: none;
+}
+
+button.btn-dark:hover {
+    background-color: #252835;
+}
+
+button.btn-dark:active {
+    background-color: #000000;
+}
+
+button.btn-dark:disabled {
+    background-color: #d9dce6;
+    color: #ffffff;
+}
+
+button.btn-cta {
+    min-height: 48px;
+    font-size: 15px;
+}
+
+button.btn-light {
+    background-image: none;
+    background-color: #f3f4f8;
+    color: #0c0d12;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    padding: 10px 18px;
+    min-height: 22px;
+    font-weight: 600;
+    box-shadow: none;
+}
+
+button.btn-light:hover {
+    background-color: #e6e8f0;
+}
+
+button.btn-light:disabled {
+    color: #a5aabb;
+}
+
+button.btn-ghost {
+    background-image: none;
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+    color: #7b8193;
+    padding: 8px;
+    border-radius: 999px;
+}
+
+button.btn-ghost:hover {
+    background-color: #eef0f6;
+    color: #0c0d12;
+}
+
+button.btn-circle {
+    background-image: none;
+    background-color: #f3f4f8;
+    border: none;
+    border-radius: 999px;
+    padding: 0;
+    min-width: 48px;
+    min-height: 48px;
+    box-shadow: none;
+    color: #0c0d12;
+}
+
+button.btn-circle:hover {
+    background-color: #e6e8f0;
+}
+
+button.btn-circle:disabled {
+    color: #a5aabb;
+}
+
+/* ---------- Drop downs ---------- */
+
+dropdown.pill-drop > button {
+    background-image: none;
+    background-color: #f3f4f8;
+    color: #0c0d12;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    padding: 9px 14px;
+    min-height: 24px;
+    font-weight: 600;
+    box-shadow: none;
+}
+
+dropdown.pill-drop > button:hover {
+    background-color: #e6e8f0;
+}
+
+dropdown.pill-drop > button:disabled {
+    color: #a5aabb;
+}
+
+dropdown.pill-drop > button > box > label {
+    color: inherit;
+}
+
+/* ---------- Progress ---------- */
+
+progressbar.dark-progress > trough {
+    background-color: #e9ecf3;
+    border: none;
+    border-radius: 999px;
+    min-height: 8px;
+}
+
+progressbar.dark-progress > trough > progress {
+    background-color: #0c0d12;
+    border-radius: 999px;
+    min-height: 8px;
+}
+
+/* ---------- Misc ---------- */
+
+.icon-bubble {
+    background-color: #f1f3f8;
+    border-radius: 999px;
+    padding: 10px;
+}
+
+.icon-bubble-dark {
+    background-color: rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    padding: 10px;
+}
+
+.thumb {
+    border-radius: 16px;
+    background-color: #232733;
+}
+
+.history-row {
+    background-color: #f6f7fb;
+    border-radius: 16px;
+    padding: 12px;
+}
+
+.history-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0c0d12;
+}
+
+.history-sub {
+    font-size: 11px;
+    color: #7b8193;
+}
+
+.history-time {
+    font-size: 11px;
+    font-weight: 600;
+    color: #9aa0b1;
+}
+
+.divider {
+    background-color: #eceef4;
+    min-height: 1px;
+}
+
+.pad-0 {
+    padding: 0;
+}
+
+/* ---------- Supported sites window ---------- */
+
+.category-card {
+    background-color: #ffffff;
+    border-radius: 22px;
+    padding: 18px;
+    box-shadow: 0 1px 2px rgba(12, 13, 18, 0.04), 0 10px 26px rgba(34, 40, 74, 0.06);
+}
+
+.chip-flow {
+    background-color: transparent;
+}
+
+.chip-cell {
+    padding: 0;
+    margin: 0;
+    background: none;
+    border: none;
+    box-shadow: none;
+}
+
+.chip {
+    background-color: #f3f4f8;
+    border-radius: 999px;
+    padding: 5px 12px;
+}
+
+.chip > label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #0c0d12;
+}
+
+.info-row {
+    background-color: #f6f7fb;
+    border-radius: 16px;
+    padding: 12px;
+}
+
+.info-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0c0d12;
+}
+
+button.btn-on-dark {
+    background-image: none;
+    background-color: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    padding: 9px 16px;
+    min-height: 22px;
+    font-weight: 700;
+    box-shadow: none;
+}
+
+button.btn-on-dark:hover {
+    background-color: rgba(255, 255, 255, 0.24);
+}

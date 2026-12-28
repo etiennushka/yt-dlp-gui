@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.etiennushka.YtDlpGui</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>yt-dlp GUI</name>
+  <summary>Download videos and audio with yt-dlp</summary>
+  <developer id="io.github.etiennushka">
+    <name>yt-dlp GUI contributors</name>
+  </developer>
+  <description>
+    <p>
+      A small native GTK4 front-end for yt-dlp. Paste a link, pick the quality
+      you need and save the video or audio to any folder.
+    </p>
+    <ul>
+      <li>Clean, card-based interface built with GTK4 and libadwaita</li>
+      <li>Quality choices taken from the formats a site actually offers</li>
+      <li>Browser cookie import for sites that require a login (Instagram, private videos, etc.)</li>
+      <li>Built-in supported sites window with categories, requirements and limitations</li>
+      <li>Self-updating yt-dlp engine with SHA-256 checksum verification</li>
+      <li>English, Russian and Chinese interface</li>
+      <li>No telemetry and no background services</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.etiennushka.YtDlpGui.desktop</launchable>
+  <provides>
+    <binary>yt-dlp-gui</binary>
+  </provides>
+  <keywords>
+    <keyword>yt-dlp</keyword>
+    <keyword>youtube</keyword>
+    <keyword>instagram</keyword>
+    <keyword>video</keyword>
+    <keyword>downloader</keyword>
+  </keywords>
+  <url type="homepage">https://github.com/etiennushka/yt-dlp-gui</url>
+  <releases>
+    <release version="0.1.0" date="2026-12-28">
+      <description>
+        <p>First public release.</p>
+      </description>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>

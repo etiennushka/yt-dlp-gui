@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=yt-dlp GUI
+GenericName=Video Downloader
+Comment=Download video and audio from YouTube, VK, TikTok, Instagram and thousands of other sites
+Exec=yt-dlp-gui
+Icon=io.github.etiennushka.YtDlpGui
+Terminal=false
+Categories=AudioVideo;Video;
+Keywords=yt-dlp;youtube;instagram;video;download;downloader;
+StartupNotify=true
+StartupWMClass=yt-dlp-gui
