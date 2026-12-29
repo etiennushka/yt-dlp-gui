@@ -170,6 +170,34 @@ class BackendTests(unittest.TestCase):
         )
         self.assertNotIn("-x", cmd_audio_plain)
 
+    def test_cookies_file_arguments(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cookie_file = Path(tmp) / "cookies.txt"
+            cookie_file.write_text("# Netscape HTTP Cookie File\n", encoding="utf-8")
+            quality = backend.QualityOption("best", "best", "bv*+ba/b")
+            cmd = backend.build_download_command(
+                "yt-dlp", "https://example.com/v", "/tmp/out", quality, "file",
+                ffmpeg=True, cookies_file=str(cookie_file),
+            )
+            self.assertIn("--cookies", cmd)
+            self.assertEqual(cmd[cmd.index("--cookies") + 1], str(cookie_file))
+            self.assertNotIn("--cookies-from-browser", cmd)
+            missing = backend.build_download_command(
+                "yt-dlp", "https://example.com/v", "/tmp/out", quality, "file",
+                cookies_file=str(Path(tmp) / "do-not-exist.txt"),
+            )
+            self.assertNotIn("--cookies", missing)
+
+    def test_transient_download_error_detection(self) -> None:
+        self.assertTrue(backend.is_transient_download_error("Remote peer disconnected"))
+        self.assertTrue(backend.is_transient_download_error("Read timed out"))
+        self.assertFalse(backend.is_transient_download_error("HTTP Error 401: Unauthorized"))
+        self.assertFalse(
+            backend.is_transient_download_error(
+                "ERROR: failed to read from keyring\nRemote peer disconnected"
+            )
+        )
+
     def test_fetch_info_success_and_error(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             ok_script = Path(tmp) / "fake-ytdlp"
@@ -191,11 +219,10 @@ class BackendTests(unittest.TestCase):
                 backend.fetch_info("https://example.com/v", "chrome", str(err_script))
             self.assertIn("Login required", str(ctx.exception))
 
-            with self.assertRaises(backend.YtDlpError) as ctx:
-                backend.fetch_info("https://example.com/v", "chrome", None)
-            # Only assert the no-binary error when the host has no system yt-dlp.
-            if backend.shutil.which("yt-dlp") is None and not config.local_ytdlp_path().exists():
-                self.assertEqual(ctx.exception.kind, "no_ytdlp")
+            with mock.patch.object(backend, "find_ytdlp", return_value=None):
+                with self.assertRaises(backend.YtDlpError) as ctx:
+                    backend.fetch_info("https://example.com/v", "chrome", None)
+            self.assertEqual(ctx.exception.kind, "no_ytdlp")
 
     def test_fetch_info_retries_transient_keyring_error(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -212,11 +239,13 @@ class BackendTests(unittest.TestCase):
                 encoding="utf-8",
             )
             script.chmod(0o755)
-            info = backend.fetch_info(
-                "https://example.com/v", "chrome", str(script), retries=2, retry_delay=0.01
-            )
+            with mock.patch.object(backend, "try_unlock_keyring") as unlock:
+                info = backend.fetch_info(
+                    "https://example.com/v", "chrome", str(script), retries=2, retry_delay=0.01
+                )
             self.assertEqual(info["title"], "Recovered")
             self.assertTrue(state.exists())
+            self.assertEqual(unlock.call_count, 1)
 
     def test_persistent_keyring_error_has_kind(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -226,12 +255,33 @@ class BackendTests(unittest.TestCase):
                 encoding="utf-8",
             )
             script.chmod(0o755)
-            with self.assertRaises(backend.YtDlpError) as ctx:
-                backend.fetch_info(
-                    "https://example.com/v", "chrome", str(script), retries=1, retry_delay=0.01
-                )
+            with mock.patch.object(backend, "try_unlock_keyring"):
+                with self.assertRaises(backend.YtDlpError) as ctx:
+                    backend.fetch_info(
+                        "https://example.com/v", "chrome", str(script), retries=1, retry_delay=0.01
+                    )
             self.assertEqual(ctx.exception.kind, "keyring")
             self.assertTrue(backend.is_keyring_error(str(ctx.exception)))
+
+    def test_keyring_error_before_site_401_is_not_lost(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp) / "fake-keyring-and-401"
+            script.write_text(
+                "#!/bin/sh\n"
+                'echo "ERROR: failed to read from keyring" >&2\n'
+                'echo "ERROR: [Instagram] DgFmjNuRBNq: Video info extraction failed: '
+                'HTTP Error 401: Unauthorized" >&2\n'
+                "exit 1\n",
+                encoding="utf-8",
+            )
+            script.chmod(0o755)
+            with mock.patch.object(backend, "try_unlock_keyring"):
+                with self.assertRaises(backend.YtDlpError) as ctx:
+                    backend.fetch_info(
+                        "https://example.com/v", "chrome", str(script), retries=0, retry_delay=0.0
+                    )
+            self.assertEqual(ctx.exception.kind, "keyring")
+            self.assertIn("failed to read from keyring", str(ctx.exception))
 
 
 class FakeResponse:

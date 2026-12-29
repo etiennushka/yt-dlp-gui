@@ -26,7 +26,8 @@ COOKIE_BROWSERS = [
 DEFAULT_SETTINGS: dict[str, Any] = {
     "language": "system",  # system | en | ru | zh
     "download_dir": "",  # empty -> XDG download directory
-    "cookie_browser": "chrome",  # one of COOKIE_BROWSERS or "none"
+    "cookie_browser": "chrome",  # COOKIE_BROWSERS, "none" or "file"
+    "cookies_file": "",  # path to Netscape cookies.txt when cookie_browser == "file"
     "quality_id": "best",
 }
 
@@ -107,7 +108,7 @@ class Settings:
                         self.data[key] = stored[key]
         except (OSError, ValueError):
             pass
-        if self.data.get("cookie_browser") not in COOKIE_BROWSERS + ["none"]:
+        if self.data.get("cookie_browser") not in COOKIE_BROWSERS + ["none", "file"]:
             self.data["cookie_browser"] = DEFAULT_SETTINGS["cookie_browser"]
         if self.data.get("language") not in ("system", "en", "ru", "zh"):
             self.data["language"] = "system"

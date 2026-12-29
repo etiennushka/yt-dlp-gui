@@ -134,6 +134,31 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "ru": "Нужны для сайтов, где требуется аккаунт: приватные видео, закрытые публикации и т. п. Выберите браузер, в котором вы вошли.",
         "zh": "用于需要登录的网站，例如私密视频或仅会员可见的内容。请选择已登录账号的浏览器。",
     },
+    "cookies.file": {
+        "en": "Cookies file (cookies.txt)",
+        "ru": "Файл cookies.txt",
+        "zh": "Cookies 文件（cookies.txt）",
+    },
+    "cookies.no_file": {
+        "en": "No file selected",
+        "ru": "Файл не выбран",
+        "zh": "未选择文件",
+    },
+    "cookies.choose_file": {
+        "en": "Choose file",
+        "ru": "Выбрать файл",
+        "zh": "选择文件",
+    },
+    "cookies.file_dialog_title": {
+        "en": "Choose a cookies.txt file",
+        "ru": "Выберите файл cookies.txt",
+        "zh": "选择 cookies.txt 文件",
+    },
+    "cookies.file_hint": {
+        "en": "Netscape-format cookies.txt exported from a browser. Works without the system keyring.",
+        "ru": "Файл cookies.txt в формате Netscape, экспортированный из браузера. Работает без системного keyring.",
+        "zh": "从浏览器导出的 Netscape 格式 cookies.txt。无需系统密钥环。",
+    },
     # Download process
     "download.button": {"en": "Download", "ru": "Скачать", "zh": "下载"},
     "download.cancel": {
@@ -166,6 +191,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "en": "Download cancelled.",
         "ru": "Загрузка отменена.",
         "zh": "下载已取消。",
+    },
+    "download.retrying": {
+        "en": "Connection interrupted, retrying… ({attempt}/{total})",
+        "ru": "Соединение прервалось, повторяю попытку… ({attempt}/{total})",
+        "zh": "连接中断，正在重试…（{attempt}/{total}）",
     },
     "download.done": {"en": "Done · {name}", "ru": "Готово · {name}", "zh": "完成 · {name}"},
     "toast.done_title": {
@@ -213,6 +243,21 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "en": "Could not read cookies from the selected browser: the system keyring is locked or was just restarted. Wait a few seconds or unlock the keyring, then try again.",
         "ru": "Не удалось прочитать cookies из выбранного браузера: системное хранилище ключей (keyring) заблокировано или только что перезапустилось. Подождите несколько секунд или разблокируйте keyring и попробуйте снова.",
         "zh": "无法从所选浏览器读取 Cookies：系统密钥环已锁定或刚刚重启。请稍等几秒或解锁密钥环后重试。",
+    },
+    "error.unauthorized": {
+        "en": "The site rejected the request (401 Unauthorized). Sign in again in the browser selected under Browser cookies, then press Check.",
+        "ru": "Сайт отклонил запрос (401 Unauthorized). Войдите в аккаунт заново в браузере, выбранном в «Cookies из браузера», и нажмите «Проверить».",
+        "zh": "网站拒绝了请求（401 Unauthorized）。请在“浏览器 Cookies”所选的浏览器中重新登录，然后点击“解析”。",
+    },
+    "error.network_interrupted": {
+        "en": "The connection to the server was interrupted. Check your internet connection and try downloading again.",
+        "ru": "Соединение с сервером прервалось. Проверьте подключение к интернету и попробуйте скачать ещё раз.",
+        "zh": "与服务器的连接中断。请检查网络连接后重新下载。",
+    },
+    "error.cookies_file": {
+        "en": "Choose a cookies.txt file in the settings card first.",
+        "ru": "Сначала выберите файл cookies.txt в карточке настроек.",
+        "zh": "请先在设置卡片中选择 cookies.txt 文件。",
     },
     # yt-dlp card
     "ytdlp.card.title": {"en": "yt-dlp engine", "ru": "Движок yt-dlp", "zh": "yt-dlp 引擎"},
@@ -441,9 +486,9 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "zh": "浏览器 Cookies",
     },
     "sites.need.cookies.desc": {
-        "en": "For sites with a login: Instagram, private videos, age-restricted content. Pick your browser in the settings card on the main window.",
-        "ru": "Для сайтов со входом: Instagram, приватные видео, возрастные ограничения. Выберите браузер в карточке настроек главного окна.",
-        "zh": "用于需要登录的网站：Instagram、私密视频、年龄限制内容。请在主窗口设置卡片中选择浏览器。",
+        "en": "For sites with a login: Instagram, private videos, age-restricted content. Pick your browser or a cookies.txt file in the settings card on the main window.",
+        "ru": "Для сайтов со входом: Instagram, приватные видео, возрастные ограничения. Выберите браузер или файл cookies.txt в карточке настроек главного окна.",
+        "zh": "用于需要登录的网站：Instagram、私密视频、年龄限制内容。请在主窗口设置卡片中选择浏览器或 cookies.txt 文件。",
     },
     "sites.need.ffmpeg.title": {"en": "ffmpeg", "ru": "ffmpeg", "zh": "ffmpeg"},
     "sites.need.ffmpeg.desc": {

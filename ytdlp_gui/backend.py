@@ -254,15 +254,37 @@ def update_ytdlp(
 # ---------------------------------------------------------------------------
 
 
-def _cookie_args(browser: Optional[str]) -> list[str]:
+def _cookie_args(browser: Optional[str], cookies_file: Optional[str] = None) -> list[str]:
+    if browser == "file":
+        path = os.path.expanduser(str(cookies_file or "").strip())
+        if path and os.path.isfile(path):
+            return ["--cookies", path]
+        return []
     if browser and browser != "none":
         return ["--cookies-from-browser", browser]
     return []
 
 
+KEYRING_MARKERS = (
+    "failed to read from keyring",
+    "failed to decrypt cookie",
+    "could not read from keyring",
+)
+
+
 def _clean_error(stderr: str, stdout: str = "") -> str:
     text = (stderr or "").strip() or (stdout or "").strip()
     lines = [line.strip() for line in text.splitlines() if line.strip()]
+    # A keyring failure is often followed by a secondary site error such as
+    # "HTTP Error 401: Unauthorized". Keep the real cause visible.
+    lowered = text.lower()
+    if any(marker in lowered for marker in KEYRING_MARKERS):
+        for line in lines:
+            if any(marker in line.lower() for marker in KEYRING_MARKERS):
+                if line.upper().startswith("ERROR:"):
+                    return line.split(":", 1)[1].strip() or line
+                return line
+        return "failed to read from keyring"
     for line in reversed(lines):
         if line.upper().startswith("ERROR:"):
             return line.split(":", 1)[1].strip() or line
@@ -272,10 +294,66 @@ def _clean_error(stderr: str, stdout: str = "") -> str:
 def is_keyring_error(message: str) -> bool:
     """True when yt-dlp could not read browser cookies from the OS keyring."""
     text = (message or "").lower()
-    return (
-        "failed to read from keyring" in text
-        or "failed to decrypt cookie" in text
-    )
+    return any(marker in text for marker in KEYRING_MARKERS)
+
+
+TRANSIENT_DOWNLOAD_MARKERS = (
+    "remote peer disconnected",
+    "connection reset",
+    "connection aborted",
+    "connection refused",
+    "timed out",
+    "temporarily unavailable",
+    "network is unreachable",
+    "unexpected eof",
+    "incomplete read",
+    "remote end closed connection",
+    "server closed the connection",
+)
+
+
+def is_transient_download_error(message: str) -> bool:
+    """True for network hiccups where retrying the download makes sense."""
+    text = (message or "").lower()
+    if is_keyring_error(text) or ("401" in text and "unauthorized" in text):
+        return False
+    return any(marker in text for marker in TRANSIENT_DOWNLOAD_MARKERS)
+
+
+def try_unlock_keyring(cookie_browser: Optional[str] = "chrome", timeout: int = 20) -> bool:
+    """Nudge GNOME Keyring to unlock the login collection.
+
+    After gnome-keyring-daemon crashes and is restarted by systemd, the
+    replacement daemon can start with the login collection locked. Looking up
+    a secret through libsecret (secret-tool) asks the keyring to unlock; on an
+    unlocked or passwordless collection it returns immediately, otherwise the
+    user gets the usual unlock prompt.
+    """
+    tool = shutil.which("secret-tool")
+    if not tool:
+        return False
+    browser = (cookie_browser or "chrome").lower()
+    if browser in ("chromium", "brave", "edge", "opera", "vivaldi"):
+        # Chromium-based browsers store their key as application=chrome on
+        # Linux as well; fall back to the browser name if that fails.
+        candidates = ["chrome", browser]
+    else:
+        candidates = ["chrome"]
+    for name in candidates:
+        try:
+            result = subprocess.run(
+                [tool, "lookup", "application", name],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                stdin=subprocess.DEVNULL,
+                timeout=timeout,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return False
+        if result.returncode == 0:
+            return True
+    return False
 
 
 def fetch_info(
@@ -283,14 +361,16 @@ def fetch_info(
     cookie_browser: Optional[str] = "chrome",
     ytdlp_path: Optional[str] = None,
     timeout: int = 120,
-    retries: int = 2,
-    retry_delay: float = 1.5,
+    retries: int = 3,
+    retry_delay: float = 1.2,
+    cookies_file: Optional[str] = None,
 ) -> dict[str, Any]:
     """Ask yt-dlp for JSON metadata of a single item.
 
     A freshly restarted GNOME Keyring or a temporarily locked keyring can make
-    the first attempt fail with "failed to read from keyring". Such errors are
-    retried a couple of times with a short pause before giving up.
+    the first attempt fail with "failed to read from keyring" (sometimes
+    followed by a misleading site error). Such failures are retried a few
+    times; before retrying we ask the keyring to unlock.
     """
     binary = ytdlp_path or find_ytdlp()
     if not binary:
@@ -301,11 +381,12 @@ def fetch_info(
         "--skip-download",
         "--no-warnings",
         "--no-playlist",
-        *_cookie_args(cookie_browser),
+        *_cookie_args(cookie_browser, cookies_file),
         url,
     ]
     last_error = "Unknown error"
     last_kind = "ytdlp"
+    unlock_attempted = False
     for attempt in range(retries + 1):
         try:
             result = subprocess.run(
@@ -321,10 +402,14 @@ def fetch_info(
         except OSError as exc:
             raise YtDlpError(str(exc), kind="no_ytdlp") from exc
 
+        combined_output = f"{result.stderr or ''}\n{result.stdout or ''}"
         if result.returncode != 0:
             last_error = _clean_error(result.stderr, result.stdout)
-            last_kind = "keyring" if is_keyring_error(last_error) else "ytdlp"
-            if last_kind == "keyring" and attempt < retries:
+            last_kind = "keyring" if is_keyring_error(combined_output) else "ytdlp"
+            if last_kind == "keyring" and cookie_browser != "file" and attempt < retries:
+                if not unlock_attempted:
+                    unlock_attempted = True
+                    try_unlock_keyring(cookie_browser)
                 time.sleep(retry_delay * (attempt + 1))
                 continue
             raise YtDlpError(last_error, kind=last_kind)
@@ -334,7 +419,14 @@ def fetch_info(
         if start == -1:
             last_error = "yt-dlp returned no metadata"
             last_kind = "ytdlp"
-            if is_keyring_error(result.stderr or "") and attempt < retries:
+            if (
+                is_keyring_error(combined_output)
+                and cookie_browser != "file"
+                and attempt < retries
+            ):
+                if not unlock_attempted:
+                    unlock_attempted = True
+                    try_unlock_keyring(cookie_browser)
                 time.sleep(retry_delay * (attempt + 1))
                 continue
             raise YtDlpError(last_error, kind=last_kind)
@@ -400,6 +492,7 @@ def build_download_command(
     cookie_browser: Optional[str] = "chrome",
     *,
     ffmpeg: bool = True,
+    cookies_file: Optional[str] = None,
 ) -> list[str]:
     cmd = [
         ytdlp,
@@ -408,6 +501,12 @@ def build_download_command(
         "--no-playlist",
         "--no-warnings",
         "--no-simulate",
+        "--socket-timeout",
+        "20",
+        "--retries",
+        "10",
+        "--fragment-retries",
+        "10",
         "--progress-template",
         PROGRESS_TEMPLATE,
         "--print",
@@ -416,7 +515,7 @@ def build_download_command(
         out_dir,
         "-o",
         OUTPUT_TEMPLATE,
-        *_cookie_args(cookie_browser),
+        *_cookie_args(cookie_browser, cookies_file),
     ]
     if quality.kind == "best":
         cmd += ["-f", "bv*+ba/b"]

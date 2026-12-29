@@ -16,9 +16,10 @@
     <ul>
       <li>Clean, card-based interface built with GTK4 and libadwaita</li>
       <li>Quality choices taken from the formats a site actually offers</li>
-      <li>Browser cookie import for sites that require a login (Instagram, private videos, etc.)</li>
+      <li>Browser cookie import for sites that require a login (Instagram, private videos, etc.) or an exported cookies.txt file</li>
       <li>Built-in supported sites window with categories, requirements and limitations</li>
       <li>Self-updating yt-dlp engine with SHA-256 checksum verification</li>
+      <li>Automatic retry for interrupted downloads and clear cookie/keyring error messages</li>
       <li>English, Russian and Chinese interface</li>
       <li>No telemetry and no background services</li>
     </ul>
@@ -36,6 +37,11 @@
   </keywords>
   <url type="homepage">https://github.com/etiennushka/yt-dlp-gui</url>
   <releases>
+    <release version="0.2.0" date="2026-12-29">
+      <description>
+        <p>Cookies file mode, more reliable keyring handling and automatic retry for interrupted downloads.</p>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-28">
       <description>
         <p>First public release.</p>

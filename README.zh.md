@@ -10,7 +10,7 @@
 界面采用柔和的单色卡片风格：淡紫灰色背景上的白色圆角卡片、深色主视觉面板和黑色胶囊按钮。
 
 ![License](https://img.shields.io/badge/license-MIT-black)
-![Version](https://img.shields.io/badge/version-0.1.0-black)
+![Version](https://img.shields.io/badge/version-0.2.0-black)
 ![Python](https://img.shields.io/badge/python-3.10%2B-black)
 ![GTK](https://img.shields.io/badge/GTK-4-black)
 
@@ -22,7 +22,7 @@
 - **元数据预览**：标题、作者、时长、来源和缩略图。
 - **文件夹选择**：记住上次的下载目录。文件直接保存到所选文件夹中，不会再为每个频道或作者创建子文件夹。
 - **浏览器 Cookies**：可读取 Chrome、Chromium、Firefox、Brave、Edge、Opera 和 Vivaldi 的 Cookies，
-  因此需要登录的网站也能使用。
+  因此需要登录的网站也能使用。也可以选择导出的 Netscape 格式 `cookies.txt` 文件——无需系统密钥环。
 - **“支持的网站”窗口**：独立的参考窗口，按类别列出支持的服务、部分网站所需的条件
   （Cookies、ffmpeg、Deno）以及不支持的内容（DRM 服务、Threads、播放列表、无权访问的私密内容）。
 - **自动更新的 yt-dlp**：从 GitHub 下载官方独立 Linux 可执行文件，使用 `SHA2-256SUMS`
@@ -132,8 +132,12 @@ Instagram 是一个典型例子：单个 Reels 和帖子配合 Chrome Cookies �
 2. 在 **设置 → 浏览器 Cookies** 中选择该浏览器（默认是 Chrome）。
 3. 粘贴链接并点击 **“解析”**。
 
-如果系统密钥环刚刚重启或被锁定，yt-dlp 可能无法读取 Cookies。应用会自动重试；
-如果密钥环仍然不可用，会显示清晰的提示，请解锁密钥环后重试。
+如果系统密钥环刚刚重启或被锁定，yt-dlp 可能无法读取 Cookies。应用会请求 GNOME Keyring
+解锁并自动重试；如果密钥环仍然不可用，会显示清晰的提示。
+
+如果 GNOME Keyring 在你的会话中反复被锁定或崩溃，请在 **“浏览器 Cookies”** 中选择
+**“Cookies 文件（cookies.txt）”**，并指定从浏览器导出的 Netscape 格式 cookies 文件。
+此模式完全不访问系统密钥环。
 
 ## yt-dlp 更新机制
 
@@ -149,7 +153,10 @@ Instagram 是一个典型例子：单个 Reels 和帖子配合 Chrome Cookies �
 - **YouTube 只显示低画质或要求登录**：请安装 Deno，并确认已在 **“浏览器 Cookies”**
   所选的浏览器中登录 YouTube。yt-dlp 需要 JavaScript 运行时来解决 YouTube 的校验。
 - **`failed to read from keyring`**：系统密钥环（GNOME Keyring / KWallet）被锁定或刚刚重启。
-  请等待几秒、解锁密钥环，然后再次点击 **“解析”**；应用也会自动重试。
+  请等待几秒、解锁密钥环，然后再次点击 **“解析”**；应用也会自动重试。如果反复出现，
+  请在 **“浏览器 Cookies”** 中改用 `cookies.txt` 文件。
+- **`Remote peer disconnected` / 下载中断**：与媒体服务器之间的网络波动。应用会自动重试下载两次；
+  如果仍然失败，请检查网络连接后再次点击 **“下载”**。
 - **网站要求登录**：在 **“浏览器 Cookies”** 中选择已登录的浏览器，然后再次点击 **“解析”**。
 - **缺少工具**：安装 `ffmpeg` 以支持 MP3 和格式合并，安装 `deno` 以支持 YouTube。
   **“支持的网站”** 窗口中列出了各项功能所需的依赖。

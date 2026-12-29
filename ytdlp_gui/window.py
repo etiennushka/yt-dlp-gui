@@ -91,6 +91,10 @@ class MainWindow(Adw.ApplicationWindow):
         self._download_proc: Optional[subprocess.Popen[str]] = None
         self._download_path: Optional[str] = None
         self._download_out_dir: Optional[str] = None
+        self._download_cmd: Optional[list[str]] = None
+        self._download_retries_left = 0
+        self._download_retry_total = 0
+        self._retry_source_id: Optional[int] = None
 
         # Update state
         self._checking_update = False
@@ -497,10 +501,12 @@ class MainWindow(Adw.ApplicationWindow):
         label.set_xalign(0)
         card.append(label)
 
-        self.cookie_values = ["none"] + list(config.COOKIE_BROWSERS)
-        cookie_names = [tr("cookies.none")] + [
-            name.capitalize() for name in config.COOKIE_BROWSERS
-        ]
+        self.cookie_values = ["none"] + list(config.COOKIE_BROWSERS) + ["file"]
+        cookie_names = (
+            [tr("cookies.none")]
+            + [name.capitalize() for name in config.COOKIE_BROWSERS]
+            + [tr("cookies.file")]
+        )
         self.cookie_dropdown = Gtk.DropDown.new_from_strings(cookie_names)
         self.cookie_dropdown.add_css_class("pill-drop")
         current_cookie = str(self.settings.get("cookie_browser", "chrome"))
@@ -510,12 +516,26 @@ class MainWindow(Adw.ApplicationWindow):
         self.cookie_dropdown.connect("notify::selected", self._on_cookie_changed)
         card.append(self.cookie_dropdown)
 
-        hint = Gtk.Label(label=tr("cookies.hint"))
-        hint.add_css_class("status-muted")
-        hint.set_xalign(0)
-        hint.set_wrap(True)
-        hint.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
-        card.append(hint)
+        self.cookies_file_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self.cookies_file_box.add_css_class("folder-box")
+        self.cookies_file_label = Gtk.Label()
+        self.cookies_file_label.set_hexpand(True)
+        self.cookies_file_label.set_xalign(0)
+        self.cookies_file_label.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
+        self.cookies_file_box.append(self.cookies_file_label)
+        self.choose_cookies_button = Gtk.Button.new_with_label(tr("cookies.choose_file"))
+        self.choose_cookies_button.add_css_class("btn-light")
+        self.choose_cookies_button.set_valign(Gtk.Align.CENTER)
+        self.choose_cookies_button.connect("clicked", self._on_choose_cookies_file)
+        self.cookies_file_box.append(self.choose_cookies_button)
+        card.append(self.cookies_file_box)
+
+        self.cookies_hint_label = Gtk.Label(label=tr("cookies.hint"))
+        self.cookies_hint_label.add_css_class("status-muted")
+        self.cookies_hint_label.set_xalign(0)
+        self.cookies_hint_label.set_wrap(True)
+        self.cookies_hint_label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        card.append(self.cookies_hint_label)
         return card
 
     def _build_tip_card(self) -> Gtk.Widget:
@@ -568,6 +588,7 @@ class MainWindow(Adw.ApplicationWindow):
             self._set_hero_empty()
             self._populate_qualities(self._quality_options, self._quality_id)
 
+        self._update_cookies_ui()
         self._refresh_ytdlp_ui()
 
     # ----------------------------------------------------------- hero states
@@ -777,6 +798,10 @@ class MainWindow(Adw.ApplicationWindow):
         if not self.ytdlp_path:
             self._show_url_error(tr("download.no_ytdlp"))
             return
+        cookie_source = self._selected_cookie_source()
+        if cookie_source is None:
+            return
+        cookies, cookies_file = cookie_source
 
         self._hide_url_error()
         self._info_loading = True
@@ -794,11 +819,10 @@ class MainWindow(Adw.ApplicationWindow):
         self._refresh_controls()
 
         path = self.ytdlp_path
-        cookies = str(self.settings.get("cookie_browser", "chrome"))
 
         def worker() -> None:
             try:
-                info = backend.fetch_info(url, cookies, path)
+                info = backend.fetch_info(url, cookies, path, cookies_file=cookies_file)
             except Exception as exc:  # noqa: BLE001
                 GLib.idle_add(
                     self._on_info_error, generation, url, str(exc), getattr(exc, "kind", "general")
@@ -835,6 +859,8 @@ class MainWindow(Adw.ApplicationWindow):
         self._set_hero_empty()
         if _kind == "keyring" or backend.is_keyring_error(message):
             message = tr("error.keyring")
+        elif "401" in message and "unauthorized" in message.lower():
+            message = tr("error.unauthorized")
         self._show_url_error(tr("error.prefix", message=message))
         self._reset_qualities()
         self._refresh_controls()
@@ -876,6 +902,56 @@ class MainWindow(Adw.ApplicationWindow):
         index = dropdown.get_selected()
         if 0 <= index < len(self.cookie_values):
             self.settings.set("cookie_browser", self.cookie_values[index])
+            self._update_cookies_ui()
+
+    def _update_cookies_ui(self) -> None:
+        if not hasattr(self, "cookies_file_box"):
+            return
+        browser = str(self.settings.get("cookie_browser", "chrome"))
+        is_file = browser == "file"
+        self.cookies_file_box.set_visible(is_file)
+        if is_file:
+            path = str(self.settings.get("cookies_file", "") or "").strip()
+            self.cookies_file_label.set_label(shorten_path(path) if path else tr("cookies.no_file"))
+            self.cookies_file_label.set_tooltip_text(path or None)
+            self.cookies_hint_label.set_label(tr("cookies.file_hint"))
+        else:
+            self.cookies_hint_label.set_label(tr("cookies.hint"))
+
+    def _on_choose_cookies_file(self, _button: Gtk.Button) -> None:
+        if self._downloading or self._updating:
+            return
+        dialog = Gtk.FileDialog()
+        dialog.set_title(tr("cookies.file_dialog_title"))
+        current = os.path.expanduser(str(self.settings.get("cookies_file", "") or "").strip())
+        if current and os.path.exists(current):
+            try:
+                dialog.set_initial_folder(Gio.File.new_for_path(os.path.dirname(current)))
+            except Exception:
+                pass
+        dialog.open(self, None, self._on_cookies_file_chosen)
+
+    def _on_cookies_file_chosen(self, dialog: Gtk.FileDialog, result: Gio.AsyncResult) -> None:
+        try:
+            selected = dialog.open_finish(result)
+        except GLib.Error:
+            return
+        path = selected.get_path() if selected is not None else None
+        if not path:
+            return
+        self.settings.set("cookies_file", path)
+        if not self._closed and hasattr(self, "cookies_file_box"):
+            self._update_cookies_ui()
+
+    def _selected_cookie_source(self) -> Optional[tuple[str, str]]:
+        browser = str(self.settings.get("cookie_browser", "chrome"))
+        if browser == "file":
+            path = os.path.expanduser(str(self.settings.get("cookies_file", "") or "").strip())
+            if not path or not os.path.isfile(path):
+                self._show_url_error(tr("error.cookies_file"))
+                return None
+            return browser, path
+        return browser, ""
 
     def _on_open_folder(self, _button: Gtk.Button) -> None:
         target = self._download_out_dir or self.settings.download_dir()
@@ -937,6 +1013,10 @@ class MainWindow(Adw.ApplicationWindow):
         if not self.ytdlp_path:
             self._show_url_error(tr("download.no_ytdlp"))
             return
+        cookie_source = self._selected_cookie_source()
+        if cookie_source is None:
+            return
+        cookies, cookies_file = cookie_source
 
         self._hide_url_error()
         out_dir = self.settings.download_dir()
@@ -947,7 +1027,6 @@ class MainWindow(Adw.ApplicationWindow):
             return
 
         quality = self._selected_quality()
-        cookies = str(self.settings.get("cookie_browser", "chrome"))
         cmd = backend.build_download_command(
             self.ytdlp_path,
             url,
@@ -955,7 +1034,14 @@ class MainWindow(Adw.ApplicationWindow):
             quality,
             cookies,
             ffmpeg=self.has_ffmpeg,
+            cookies_file=cookies_file,
         )
+        self._download_cmd = cmd
+        self._download_retry_total = 2
+        self._download_retries_left = self._download_retry_total
+        self._launch_download(cmd, out_dir)
+
+    def _launch_download(self, cmd: list[str], out_dir: str) -> None:
         try:
             proc = subprocess.Popen(
                 cmd,
@@ -967,9 +1053,14 @@ class MainWindow(Adw.ApplicationWindow):
                 bufsize=1,
             )
         except OSError as exc:
-            self._show_download_status(
-                tr("download.failed", message=str(exc)), "status-error"
-            )
+            self._downloading = False
+            self._download_proc = None
+            if backend.is_transient_download_error(str(exc)):
+                status = tr("error.network_interrupted")
+            else:
+                status = tr("download.failed", message=str(exc))
+            self._show_download_status(status, "status-error")
+            self._refresh_controls()
             return
 
         self._download_proc = proc
@@ -1003,6 +1094,17 @@ class MainWindow(Adw.ApplicationWindow):
                 )
 
         threading.Thread(target=reader, daemon=True).start()
+
+    def _retry_download_cb(self, cmd: list[str], out_dir: str) -> bool:
+        self._retry_source_id = None
+        if self._closed or not self._downloading or self._cancel_requested:
+            return False
+        self._hide_url_error()
+        self._show_download_status(
+            tr("download.preparing"), "status-muted", progress=0.0
+        )
+        self._launch_download(cmd, out_dir)
+        return False
 
     def _on_download_progress(self, payload: dict[str, Any]) -> bool:
         if self._closed or not self._downloading or self._cancel_requested:
@@ -1045,7 +1147,22 @@ class MainWindow(Adw.ApplicationWindow):
         return False
 
     def _cancel_download(self) -> None:
-        if not self._downloading or self._download_proc is None:
+        if not self._downloading:
+            return
+        if self._download_proc is None and self._retry_source_id is not None:
+            GLib.source_remove(self._retry_source_id)
+            self._retry_source_id = None
+            self._downloading = False
+            self._cancel_requested = False
+            self._download_retries_left = 0
+            self._download_cmd = None
+            self._show_download_status(
+                tr("download.cancelled"), "status-muted", progress=0.0
+            )
+            self.open_folder_button.set_visible(False)
+            self._refresh_controls()
+            return
+        if self._download_proc is None:
             return
         self._cancel_requested = True
         self._show_download_status(tr("download.cancelling"), "status-warning")
@@ -1074,11 +1191,15 @@ class MainWindow(Adw.ApplicationWindow):
         self._download_proc = None
 
         if cancelled:
+            self._download_retries_left = 0
+            self._download_cmd = None
             self._show_download_status(
                 tr("download.cancelled"), "status-muted", progress=0.0
             )
             self.open_folder_button.set_visible(False)
         elif returncode == 0:
+            self._download_retries_left = 0
+            self._download_cmd = None
             path = self._download_path or ""
             name = os.path.basename(path) if path else ""
             text = tr("download.done", name=name) if name else tr("toast.done_title")
@@ -1092,6 +1213,7 @@ class MainWindow(Adw.ApplicationWindow):
             self.history_store.add(title, history_path, site)
             self._refresh_history()
         else:
+            all_output = "\n".join(logs)
             message = ""
             for line in reversed(logs):
                 if line.upper().startswith("ERROR:"):
@@ -1103,14 +1225,49 @@ class MainWindow(Adw.ApplicationWindow):
                 message = tr("download.unknown_error")
             if len(message) > 240:
                 message = message[:237] + "…"
-            if backend.is_keyring_error(message):
+            if backend.is_keyring_error(all_output):
+                self._download_retries_left = 0
                 status_text = tr("error.keyring")
+                hint = tr("download.error_hint")
+            elif "401" in message.lower() and "unauthorized" in message.lower():
+                self._download_retries_left = 0
+                status_text = tr("error.unauthorized")
+                hint = tr("download.error_hint")
+            elif backend.is_transient_download_error(all_output):
+                if self._download_retries_left > 0 and self._download_cmd:
+                    attempt = self._download_retry_total - self._download_retries_left + 1
+                    self._download_retries_left -= 1
+                    self._downloading = True
+                    self._cancel_requested = False
+                    self._show_download_status(
+                        tr(
+                            "download.retrying",
+                            attempt=attempt,
+                            total=self._download_retry_total,
+                        ),
+                        "status-warning",
+                    )
+                    self._refresh_controls()
+                    self._retry_source_id = GLib.timeout_add_seconds(
+                        2,
+                        self._retry_download_cb,
+                        self._download_cmd,
+                        out_dir,
+                    )
+                    return False
+                self._download_retries_left = 0
+                self._download_cmd = None
+                status_text = tr("error.network_interrupted")
+                hint = ""
             else:
+                self._download_retries_left = 0
+                self._download_cmd = None
                 status_text = tr("download.failed", message=message)
+                hint = tr("download.error_hint")
             self._show_download_status(
                 status_text,
                 "status-error",
-                hint=tr("download.error_hint"),
+                hint=hint,
             )
             self.open_folder_button.set_visible(False)
         self._refresh_controls()
@@ -1387,6 +1544,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.quality_dropdown.set_sensitive(can_edit)
         self.choose_folder_button.set_sensitive(not (downloading or updating))
         self.cookie_dropdown.set_sensitive(not (downloading or updating))
+        if hasattr(self, "choose_cookies_button"):
+            self.choose_cookies_button.set_sensitive(not (downloading or updating))
 
         self.download_button.set_label(
             tr("download.cancel") if downloading else tr("download.button")
@@ -1463,6 +1622,12 @@ class MainWindow(Adw.ApplicationWindow):
     def _on_close_request(self, *_args: Any) -> bool:
         self._closed = True
         self._close_sites_window()
+        if self._retry_source_id is not None:
+            try:
+                GLib.source_remove(self._retry_source_id)
+            except Exception:
+                pass
+            self._retry_source_id = None
         proc = self._download_proc
         if proc is not None and proc.poll() is None:
             try:

@@ -12,7 +12,7 @@ The interface follows a soft monochrome card style: white rounded cards on a pal
 lavender-grey background, dark hero panels and black pill buttons.
 
 ![License](https://img.shields.io/badge/license-MIT-black)
-![Version](https://img.shields.io/badge/version-0.1.0-black)
+![Version](https://img.shields.io/badge/version-0.2.0-black)
 ![Python](https://img.shields.io/badge/python-3.10%2B-black)
 ![GTK](https://img.shields.io/badge/GTK-4-black)
 
@@ -26,7 +26,8 @@ lavender-grey background, dark hero panels and black pill buttons.
 - **Folder picker** with a remembered download directory. Files are saved directly
   into the selected folder — no extra per-channel or per-uploader subfolders.
 - **Browser cookies** — reads cookies from Chrome, Chromium, Firefox, Brave, Edge,
-  Opera or Vivaldi, so sites that require a login work.
+  Opera or Vivaldi, so sites that require a login work. Alternatively choose an
+  exported Netscape `cookies.txt` file — it works without the system keyring.
 - **Supported sites window** — a separate reference window with categories of
   supported services, what some sites need (cookies, ffmpeg, Deno) and what is not
   supported (DRM services, Threads, playlists, private content without access).
@@ -151,8 +152,13 @@ Instagram is a typical example: individual Reels and posts work with Chrome cook
 3. Paste the link and press **Check**.
 
 If the system keyring was just restarted or is locked, yt-dlp may fail to read the
-cookies. The app retries automatically; if the keyring stays unavailable it shows a
-clear message asking to unlock the keyring and try again.
+cookies. The app asks GNOME Keyring to unlock, retries automatically and shows a
+clear message if the keyring stays unavailable.
+
+If GNOME Keyring keeps locking or crashing in your session, choose **Cookies file
+(cookies.txt)** in the **Browser cookies** dropdown and pick a cookies file exported
+from your browser in Netscape format. This mode does not touch the system keyring at
+all.
 
 ## How yt-dlp updates work
 
@@ -173,7 +179,11 @@ Click **Check for updates** or **Update yt-dlp**:
   yt-dlp needs a JavaScript runtime to solve YouTube's challenges.
 - **`failed to read from keyring`** — the system keyring (GNOME Keyring / KWallet)
   is locked or was restarted. Wait a few seconds, unlock the keyring and press
-  **Check** again; the app also retries automatically.
+  **Check** again; the app also retries automatically. If it keeps happening,
+  switch to a `cookies.txt` file under **Browser cookies**.
+- **`Remote peer disconnected` / interrupted download** — a network hiccup between
+  you and the media server. The app retries the download automatically twice; if it
+  still fails, check your connection and press **Download** again.
 - **A site asks for login** — choose the browser where you are signed in under
   **Browser cookies**, then press **Check** again.
 - **Missing tools** — install `ffmpeg` for MP3 and merged formats, and `deno` for
